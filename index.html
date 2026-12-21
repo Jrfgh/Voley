@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo Relámpago de Voleibol 4x4 Mixto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --verde: #15803d;
+      --verde-oscuro: #14532d;
+      --rojo: #dc2626;
+      --blanco: #ffffff;
+    }
+    body {
+      background-color: #f4f6f4;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tab-active {
+      border-bottom: 3px solid var(--rojo);
+      color: var(--verde-oscuro);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Encabezado -->
+  <header class="bg-gradient-to-r from-green-800 via-green-700 to-green-900 text-white shadow-lg border-b-4 border-red-600">
+    <div class="max-w-4xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full text-xs font-semibold tracking-wide uppercase mb-2">
+          <span>29 Dic 2026</span>
+          <span>•</span>
+          <span>3:00 p. m.</span>
+          <span>•</span>
+          <span>Polideportivo</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Torneo Relámpago Voleibol 4x4 Mixto
+        </h1>
+        <p class="text-green-100 text-sm mt-1">
+          Panel de cronograma, marcadores en vivo, tabla y reglamento
+        </p>
+      </div>
+      <div class="flex items-center gap-3 self-start sm:self-center">
+        <div class="bg-white text-green-900 rounded-xl px-4 py-2 text-center shadow">
+          <div class="text-xs font-semibold uppercase text-slate-500">Jugados</div>
+          <div id="played-counter" class="text-xl font-extrabold">0 / 7</div>
+        </div>
+        <button onclick="resetTournament()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl shadow transition">
+          Reiniciar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación por pestañas -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 flex gap-6 overflow-x-auto">
+      <button onclick="switchTab('cronograma')" id="tab-cronograma" class="py-3.5 text-sm whitespace-nowrap tab-active transition">
+        Cronograma y Resultados
+      </button>
+      <button onclick="switchTab('tabla')" id="tab-tabla" class="py-3.5 text-sm text-slate-500 hover:text-green-800 whitespace-nowrap transition">
+        Tabla de Posiciones
+      </button>
+      <button onclick="switchTab('reglamento')" id="tab-reglamento" class="py-3.5 text-sm text-slate-500 hover:text-green-800 whitespace-nowrap transition">
+        Reglamento y Desempate
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+  <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- PESTAÑA 1: CRONOGRAMA -->
+    <section id="view-cronograma" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-green-900">Fase Clasificatoria (Todos contra todos)</h2>
+        <span class="text-xs bg-green-100 text-green-800 font-semibold px-2.5 py-1 rounded-full">Mejor de 3 sets</span>
+      </div>
+      <div id="qualifying-list" class="grid gap-3"></div>
+
+      <div class="pt-4 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-red-700">Gran Final</h2>
+        <span class="text-xs bg-red-100 text-red-800 font-semibold px-2.5 py-1 rounded-full">Mejor de 5 sets a 25 pts</span>
+      </div>
+      <div id="final-container"></div>
+    </section>
+
+    <!-- PESTAÑA 2: TABLA DE POSICIONES -->
+    <section id="view-tabla" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-green-800 text-white px-4 py-3 flex items-center justify-between">
+          <h2 class="font-bold text-base">Tabla General</h2>
+          <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full">Top 2 clasifican a la Final</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+              <tr>
+                <th class="px-3 py-3 text-center">#</th>
+                <th class="px-3 py-3">Equipo</th>
+                <th class="px-2 py-3 text-center" title="Partidos Jugados">PJ</th>
+                <th class="px-2 py-3 text-center" title="Partidos Ganados">PG</th>
+                <th class="px-2 py-3 text-center" title="Partidos Perdidos">PP</th>
+                <th class="px-2 py-3 text-center" title="Diferencia de Puntos">DP</th>
+                <th class="px-2 py-3 text-center" title="Puntos anotados por la mujer">PM</th>
+                <th class="px-2 py-3 text-center" title="Tarjetas (Amarilla / Roja)">JL</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-green-50 border border-green-200 rounded-xl p-4 text-xs text-green-900 space-y-1">
+        <p class="font-bold uppercase tracking-wide mb-1">Criterios de desempate en orden:</p>
+        <p>1. Duelo directo • 2. Diferencia de puntos (DP) • 3. Puntos anotados por la mujer (PM) • 4. Juego limpio (menos tarjetas).</p>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: REGLAMENTO -->
+    <section id="view-reglamento" class="hidden space-y-4">
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-green-800 mb-2">Inscripción y Arbitraje</h3>
+          <ul class="text-sm space-y-1 text-slate-700">
+            <li>• Inscripción por equipo: <strong>$40.000</strong></li>
+            <li>• Jugador adicional: <strong>$10.000</strong> (cantidad libre)</li>
+            <li>• Arbitraje: <strong>$5.000 por equipo por partido</strong></li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-green-800 mb-2">Conformación y Cambios</h3>
+          <ul class="text-sm space-y-1 text-slate-700">
+            <li>• 4 jugadores en cancha (mínimo 1 mujer siempre).</li>
+            <li>• Máximo 2 sustituciones por set, autorizadas por árbitro.</li>
+            <li>• Camisetas del mismo color y un capitán por equipo.</li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-green-800 mb-2">Sistema de Juego</h3>
+          <ul class="text-sm space-y-1 text-slate-700">
+            <li>• <strong>Clasificatoria:</strong> mejor de 3 sets (1.º y 2.º a 21 pts; 3.º a 15 pts).</li>
+            <li>• <strong>Gran Final:</strong> mejor de 5 sets (gana el primero en 3 sets; todos a 25 pts).</li>
+            <li>• Cancha 16x8 m sin línea de ataque de 3 m. Todos atacan y bloquean.</li>
+          </ul>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-red-700 mb-2">Disciplina y Tiempos</h3>
+          <ul class="text-sm space-y-1 text-slate-700">
+            <li>• <strong>Amarilla:</strong> advertencia.</li>
+            <li>• <strong>Roja:</strong> punto rival y 2 minutos fuera.</li>
+            <li>• Descansos: 1 min (entre sets), 2 min (antes de set decisivo).</li>
+            <li>• 1 tiempo muerto de 30 seg por equipo por set.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+        <h3 class="font-bold text-green-800 mb-2">Orden de Desempate</h3>
+        <ol class="text-sm space-y-1 list-decimal list-inside text-slate-700">
+          <li>Duelo directo</li>
+          <li>Diferencia de puntos</li>
+          <li>Puntos anotados por la mujer del equipo</li>
+          <li>Juego limpio</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para registrar marcador -->
+  <div id="match-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-green-800 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <span id="modal-label" class="text-xs uppercase font-semibold text-green-200">Partido</span>
+          <h3 id="modal-title" class="font-bold text-lg leading-tight">Equipo A vs Equipo B</h3>
+        </div>
+        <button onclick="closeModal()" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="sets-container" class="space-y-2.5"></div>
+
+        <div class="border-t pt-3 space-y-3">
+          <h4 class="text-xs font-bold uppercase text-slate-500">Estadísticas de desempate</h4>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <label id="lbl-wa" class="block text-xs font-semibold text-slate-600 mb-1">Pts mujer A</label>
+              <input type="number" id="input-wa" min="0" value="0" class="w-full border rounded-lg px-3 py-1.5" />
+            </div>
+            <div>
+              <label id="lbl-wb" class="block text-xs font-semibold text-slate-600 mb-1">Pts mujer B</label>
+              <input type="number" id="input-wb" min="0" value="0" class="w-full border rounded-lg px-3 py-1.5" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="bg-slate-50 p-2 rounded-lg space-y-1.5">
+              <div id="lbl-ca" class="text-xs font-bold text-slate-700 truncate">Equipo A</div>
+              <div class="flex gap-2">
+                <input type="number" id="input-ya" min="0" placeholder="Amar." class="w-full border rounded px-2 py-1 text-xs" title="Tarjetas amarillas" />
+                <input type="number" id="input-ra" min="0" placeholder="Rojas" class="w-full border rounded px-2 py-1 text-xs" title="Tarjetas rojas" />
+              </div>
+            </div>
+            <div class="bg-slate-50 p-2 rounded-lg space-y-1.5">
+              <div id="lbl-cb" class="text-xs font-bold text-slate-700 truncate">Equipo B</div>
+              <div class="flex gap-2">
+                <input type="number" id="input-yb" min="0" placeholder="Amar." class="w-full border rounded px-2 py-1 text-xs" title="Tarjetas amarillas" />
+                <input type="number" id="input-rb" min="0" placeholder="Rojas" class="w-full border rounded px-2 py-1 text-xs" title="Tarjetas rojas" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+        <button onclick="closeModal()" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-200 rounded-xl">Cancelar</button>
+        <button onclick="saveMatch()" class="px-5 py-2 text-sm font-bold bg-green-700 hover:bg-green-800 text-white rounded-xl shadow">Guardar Resultado</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-xs text-slate-500 py-5 border-t border-slate-200 mt-6">
+    Torneo Relámpago de Voleibol 4x4 Mixto • 29 de diciembre de 2026
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "torneo_voleibol_4x4_2026_v1";
+
+    const DEFAULT_DATA = {
+      teams: [
+        { id: "saque", name: "Saque en Malla" },
+        { id: "frio", name: "Frío en las Alturas" },
+        { id: "jaguares", name: "Los Jaguares" },
+        { id: "patrones", name: "Los Patrones del Mal" }
+      ],
+      matches: [
+        { id: "P1", phase: "qual", time: "3:00 p. m.", a: "saque", b: "frio", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "P2", phase: "qual", time: "3:40 p. m.", a: "jaguares", b: "patrones", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "P3", phase: "qual", time: "4:20 p. m.", a: "saque", b: "jaguares", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "P4", phase: "qual", time: "5:00 p. m.", a: "frio", b: "patrones", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "P5", phase: "qual", time: "5:40 p. m.", a: "saque", b: "patrones", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "P6", phase: "qual", time: "6:20 p. m.", a: "frio", b: "jaguares", maxSets: 3, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 },
+        { id: "FINAL", phase: "final", time: "7:15 p. m.", a: null, b: null, maxSets: 5, sets: [], wa: 0, wb: 0, ya: 0, ra: 0, yb: 0, rb: 0 }
+      ]
+    };
+
+    let state = loadState();
+    let activeMatchId = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function teamName(id) {
+      const t = state.teams.find(x => x.id === id);
+      return t ? t.name : "Por definir";
+    }
+
+    function getMatchResult(m) {
+      let sa = 0, sb = 0, pa = 0, pb = 0;
+      m.sets.forEach(s => {
+        const a = Number(s.a) || 0;
+        const b = Number(s.b) || 0;
+        if (a > 0 || b > 0) {
+          pa += a;
+          pb += b;
+          if (a > b) sa++;
+          else if (b > a) sb++;
+        }
+      });
+      const needed = m.maxSets === 5 ? 3 : 2;
+      const played = sa >= needed || sb >= needed;
+      const winner = played ? (sa > sb ? m.a : m.b) : null;
+      return { sa, sb, pa, pb, played, winner };
+    }
+
+    function computeStandings() {
+      const stats = {};
+      state.teams.forEach(t => {
+        stats[t.id] = { id: t.id, name: t.name, pj: 0, pg: 0, pp: 0, pf: 0, pc: 0, dp: 0, pm: 0, yellow: 0, red: 0, cardScore: 0 };
+      });
+
+      const qualMatches = state.matches.filter(m => m.phase === "qual");
+      qualMatches.forEach(m => {
+        const res = getMatchResult(m);
+        if (!res.played) return;
+        stats[m.a].pj++; stats[m.b].pj++;
+        stats[m.a].pf += res.pa; stats[m.a].pc += res.pb;
+        stats[m.b].pf += res.pb; stats[m.b].pc += res.pa;
+        stats[m.a].pm += Number(m.wa) || 0;
+        stats[m.b].pm += Number(m.wb) || 0;
+        stats[m.a].yellow += Number(m.ya) || 0;
+        stats[m.a].red += Number(m.ra) || 0;
+        stats[m.b].yellow += Number(m.yb) || 0;
+        stats[m.b].red += Number(m.rb) || 0;
+
+        if (res.winner === m.a) { stats[m.a].pg++; stats[m.b].pp++; }
+        else { stats[m.b].pg++; stats[m.a].pp++; }
+      });
+
+      Object.values(stats).forEach(s => {
+        s.dp = s.pf - s.pc;
+        s.cardScore = s.yellow + s.red * 3;
+      });
+
+      return Object.values(stats).sort((x, y) => {
+        if (y.pg !== x.pg) return y.pg - x.pg;
+        // 1. Duelo directo
+        const h2h = qualMatches.find(m =>
+          ((m.a === x.id && m.b === y.id) || (m.a === y.id && m.b === x.id)) && getMatchResult(m).played
+        );
+        if (h2h) {
+          const w = getMatchResult(h2h).winner;
+          if (w === x.id) return -1;
+          if (w === y.id) return 1;
+        }
+        // 2. Diferencia de puntos
+        if (y.dp !== x.dp) return y.dp - x.dp;
+        // 3. Puntos anotados por la mujer
+        if (y.pm !== x.pm) return y.pm - x.pm;
+        // 4. Juego limpio (menos tarjetas)
+        return x.cardScore - y.cardScore;
+      });
+    }
+
+    function render() {
+      const standings = computeStandings();
+      const qualPlayed = state.matches.filter(m => m.phase === "qual" && getMatchResult(m).played).length;
+      const finalMatch = state.matches.find(m => m.phase === "final");
+
+      if (qualPlayed >= 1) {
+        finalMatch.a = standings[0].id;
+        finalMatch.b = standings[1].id;
+      } else {
+        finalMatch.a = null;
+        finalMatch.b = null;
+      }
+
+      const totalPlayed = state.matches.filter(m => getMatchResult(m).played).length;
+      document.getElementById("played-counter").textContent = `${totalPlayed} / 7`;
+
+      // Render clasificatoria
+      const qList = document.getElementById("qualifying-list");
+      qList.innerHTML = "";
+      state.matches.filter(m => m.phase === "qual").forEach(m => {
+        qList.appendChild(createMatchCard(m));
+      });
+
+      // Render final
+      const fCont = document.getElementById("final-container");
+      fCont.innerHTML = "";
+      fCont.appendChild(createMatchCard(finalMatch, true));
+
+      // Render tabla
+      const tbody = document.getElementById("standings-body");
+      tbody.innerHTML = "";
+      standings.forEach((s, idx) => {
+        const tr = document.createElement("tr");
+        tr.className = idx < 2 ? "bg-green-50/70" : "";
+        tr.innerHTML = `
+          <td class="px-3 py-3 text-center font-bold ${idx < 2 ? 'text-green-700' : 'text-slate-500'}">${idx + 1}</td>
+          <td class="px-3 py-3 font-bold text-slate-800">${s.name} ${idx < 2 ? '<span class="ml-1 text-[10px] bg-green-600 text-white px-1.5 py-0.5 rounded-full">FINAL</span>' : ''}</td>
+          <td class="px-2 py-3 text-center">${s.pj}</td>
+          <td class="px-2 py-3 text-center font-bold text-green-700">${s.pg}</td>
+          <td class="px-2 py-3 text-center text-red-600">${s.pp}</td>
+          <td class="px-2 py-3 text-center font-semibold">${s.dp > 0 ? '+' + s.dp : s.dp}</td>
+          <td class="px-2 py-3 text-center">${s.pm}</td>
+          <td class="px-2 py-3 text-center text-xs"><span class="text-amber-600 font-bold">${s.yellow}A</span> / <span class="text-red-600 font-bold">${s.red}R</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function createMatchCard(m, isFinal = false) {
+      const res = getMatchResult(m);
+      const card = document.createElement("div");
+      card.className = `bg-white rounded-2xl p-4 shadow-sm border ${isFinal ? 'border-red-300 ring-1 ring-red-100' : 'border-slate-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-3`;
+      const nameA = m.a ? teamName(m.a) : "1.º de la tabla";
+      const nameB = m.b ? teamName(m.b) : "2.º de la tabla";
+      const canEdit = Boolean(m.a && m.b);
+
+      card.innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl flex flex-col items-center justify-center text-xs font-extrabold ${isFinal ? 'bg-red-600 text-white' : 'bg-green-100 text-green-900'}">
+            <span>${m.id === 'FINAL' ? 'FIN' : m.id}</span>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-500">${m.time} • ${isFinal ? 'Mejor de 5 sets (25 pts)' : 'Mejor de 3 sets'}</div>
+            <div class="font-bold text-slate-900 text-sm sm:text-base mt-0.5">
+              <span class="${res.winner === m.a ? 'text-green-700' : ''}">${nameA}</span>
+              <span class="text-slate-400 mx-1.5">vs</span>
+              <span class="${res.winner === m.b ? 'text-green-700' : ''}">${nameB}</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 pt-2 sm:pt-0">
+          <div class="text-right">
+            ${res.played
+              ? `<span class="text-lg font-extrabold text-slate-900">${res.sa} - ${res.sb}</span><div class="text-[11px] font-semibold text-green-700">Finalizado</div>`
+              : `<span class="text-xs font-semibold text-slate-400">Pendiente</span>`
+            }
+          </div>
+          <button ${!canEdit ? 'disabled' : ''} onclick="openModal('${m.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${canEdit ? 'bg-green-700 hover:bg-green-800 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+            ${res.played ? 'Editar' : 'Cargar'}
+          </button>
+        </div>
+      `;
+      return card;
+    }
+
+    function openModal(id) {
+      activeMatchId = id;
+      const m = state.matches.find(x => x.id === id);
+      document.getElementById("modal-label").textContent = `${m.id} • ${m.time}`;
+      document.getElementById("modal-title").textContent = `${teamName(m.a)} vs ${teamName(m.b)}`;
+      document.getElementById("lbl-wa").textContent = `Pts mujer: ${teamName(m.a)}`;
+      document.getElementById("lbl-wb").textContent = `Pts mujer: ${teamName(m.b)}`;
+      document.getElementById("lbl-ca").textContent = teamName(m.a);
+      document.getElementById("lbl-cb").textContent = teamName(m.b);
+
+      document.getElementById("input-wa").value = m.wa || 0;
+      document.getElementById("input-wb").value = m.wb || 0;
+      document.getElementById("input-ya").value = m.ya || 0;
+      document.getElementById("input-ra").value = m.ra || 0;
+      document.getElementById("input-yb").value = m.yb || 0;
+      document.getElementById("input-rb").value = m.rb || 0;
+
+      const cont = document.getElementById("sets-container");
+      cont.innerHTML = "";
+      for (let i = 0; i < m.maxSets; i++) {
+        const s = m.sets[i] || { a: "", b: "" };
+        const row = document.createElement("div");
+        row.className = "grid grid-cols-3 items-center gap-2";
+        row.innerHTML = `
+          <span class="text-xs font-bold text-slate-600">Set ${i + 1}</span>
+          <input type="number" min="0" data-set="${i}" data-side="a" value="${s.a}" placeholder="${teamName(m.a).split(' ')[0]}" class="border rounded-lg px-3 py-1.5 text-center text-sm font-bold" />
+          <input type="number" min="0" data-set="${i}" data-side="b" value="${s.b}" placeholder="${teamName(m.b).split(' ')[0]}" class="border rounded-lg px-3 py-1.5 text-center text-sm font-bold" />
+        `;
+        cont.appendChild(row);
+      }
+
+      const modal = document.getElementById("match-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("match-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeMatchId = null;
+    }
+
+    function saveMatch() {
+      const m = state.matches.find(x => x.id === activeMatchId);
+      const sets = [];
+      for (let i = 0; i < m.maxSets; i++) {
+        const aVal = document.querySelector(`input[data-set="${i}"][data-side="a"]`).value;
+        const bVal = document.querySelector(`input[data-set="${i}"][data-side="b"]`).value;
+        if (aVal !== "" || bVal !== "") {
+          sets.push({ a: Number(aVal) || 0, b: Number(bVal) || 0 });
+        }
+      }
+      m.sets = sets;
+      m.wa = Number(document.getElementById("input-wa").value) || 0;
+      m.wb = Number(document.getElementById("input-wb").value) || 0;
+      m.ya = Number(document.getElementById("input-ya").value) || 0;
+      m.ra = Number(document.getElementById("input-ra").value) || 0;
+      m.yb = Number(document.getElementById("input-yb").value) || 0;
+      m.rb = Number(document.getElementById("input-rb").value) || 0;
+
+      saveState();
+      closeModal();
+      render();
+    }
+
+    function switchTab(tab) {
+      ["cronograma", "tabla", "reglamento"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? "py-3.5 text-sm whitespace-nowrap tab-active transition"
+          : "py-3.5 text-sm text-slate-500 hover:text-green-800 whitespace-nowrap transition";
+      });
+    }
+
+    function resetTournament() {
+      if (confirm("¿Seguro que deseas reiniciar todos los resultados del torneo?")) {
+        state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        saveState();
+        render();
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
