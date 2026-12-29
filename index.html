@@ -1,259 +1,545 @@
-  <script>
-    const STORAGE_KEY = "torneo_voley_4x4_v2";
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torneo Relámpago de Voleibol 4x4 Mixto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #09110d;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-16">
+  <!-- Encabezado principal -->
+  <header class="border-b-4 border-red-700 bg-gradient-to-br from-green-950 via-green-900 to-red-950 shadow-xl">
+    <div class="max-w-4xl mx-auto px-4 py-6">
+      <p class="text-xs font-bold uppercase tracking-widest text-amber-300">
+        Polideportivo · 29 de diciembre de 2026
+      </p>
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1">
+        Torneo Relámpago de Voleibol 4x4 Mixto
+      </h1>
+      <p class="text-sm text-green-100 mt-1">
+        3 equipos · Inicio 3:00 p. m. · 3 pts por partido ganado · Clasificatoria: 3 sets (21, 21 y 15) · Final: 5 sets (25 pts)
+      </p>
 
-    const TEAMS = [
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onclick="exportarJSON()"
+          class="px-3.5 py-2 rounded-lg bg-white text-green-950 text-xs font-extrabold hover:bg-green-100 transition cursor-pointer"
+        >
+          Exportar respaldo (JSON)
+        </button>
+        <button
+          type="button"
+          onclick="reiniciarTorneo()"
+          class="px-3.5 py-2 rounded-lg bg-red-700 text-white text-xs font-extrabold hover:bg-red-600 transition cursor-pointer"
+        >
+          Reiniciar torneo
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
+    <!-- Pestañas -->
+    <nav class="grid grid-cols-3 gap-2 rounded-xl bg-zinc-900 p-1.5 border border-zinc-800">
+      <button id="btn-tab-partidos" type="button" onclick="cambiarTab('partidos')" class="py-2.5 rounded-lg text-sm font-bold bg-green-700 text-white cursor-pointer">
+        Cronograma
+      </button>
+      <button id="btn-tab-tabla" type="button" onclick="cambiarTab('tabla')" class="py-2.5 rounded-lg text-sm font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer">
+        Posiciones
+      </button>
+      <button id="btn-tab-reglas" type="button" onclick="cambiarTab('reglas')" class="py-2.5 rounded-lg text-sm font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer">
+        Reglamento
+      </button>
+    </nav>
+
+    <!-- Vista: Cronograma -->
+    <section id="vista-partidos" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-white">Programación oficial</h2>
+        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-green-900/70 text-green-200 border border-green-700">
+          6 clasificatorios (3 sets) + Gran Final (5 sets)
+        </span>
+      </div>
+      <div id="lista-partidos" class="space-y-3"></div>
+    </section>
+
+    <!-- Vista: Tabla de Posiciones -->
+    <section id="vista-tabla" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <h2 class="text-lg font-extrabold text-white">Tabla de posiciones</h2>
+        <span class="text-xs text-amber-300 font-semibold">3 pts por victoria · Clasifican 1.º y 2.º a Gran Final (6:00 p. m.)</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-green-950 text-green-100 uppercase text-xs">
+            <tr>
+              <th class="px-3 py-3">#</th>
+              <th class="px-3 py-3">Equipo</th>
+              <th class="px-3 py-3 text-center">PTS</th>
+              <th class="px-3 py-3 text-center">PJ</th>
+              <th class="px-3 py-3 text-center">PG</th>
+              <th class="px-3 py-3 text-center">PP</th>
+              <th class="px-3 py-3 text-center">Sets F/C</th>
+              <th class="px-3 py-3 text-center">Dif. Pts</th>
+              <th class="px-3 py-3 text-center">Pts Mujer</th>
+              <th class="px-3 py-3 text-center">Fair Play</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpo-tabla" class="divide-y divide-zinc-800"></tbody>
+        </table>
+      </div>
+
+      <div class="rounded-lg bg-zinc-900/70 border border-zinc-800 p-3 text-xs text-zinc-300">
+        <strong class="text-white">Orden de desempate:</strong>
+        1. Puntos de torneo (3 por victoria) · 2. Duelo directo · 3. Diferencia de puntos · 4. Puntos anotados por jugadora · 5. Fair play.
+      </div>
+    </section>
+
+    <!-- Vista: Reglamento -->
+    <section id="vista-reglas" class="hidden space-y-4">
+      <div class="rounded-xl border border-zinc-800 bg-zinc-900 p-5 space-y-4 text-sm text-zinc-200">
+        <h2 class="text-lg font-extrabold text-white">Reglamento del torneo</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-lg bg-zinc-950 border border-zinc-800 p-4">
+            <h3 class="font-bold text-amber-300 mb-2">Inscripción y arbitraje</h3>
+            <ul class="space-y-1 text-zinc-300">
+              <li>• Inscripción: $40.000 por equipo</li>
+              <li>• Jugador extra: $10.000 (nómina libre)</li>
+              <li>• Arbitraje: $5.000 por equipo por partido</li>
+            </ul>
+          </div>
+          <div class="rounded-lg bg-zinc-950 border border-zinc-800 p-4">
+            <h3 class="font-bold text-amber-300 mb-2">Formato y puntuación</h3>
+            <ul class="space-y-1 text-zinc-300">
+              <li>• Victoria de partido: 3 puntos</li>
+              <li>• Clasificatoria: mejor de 3 sets (21, 21 y 15 pts)</li>
+              <li>• Gran Final: mejor de 5 sets (todos a 25 pts)</li>
+              <li>• Cancha: 16 × 8 m · Sin línea de 3 metros</li>
+            </ul>
+          </div>
+          <div class="rounded-lg bg-zinc-950 border border-zinc-800 p-4">
+            <h3 class="font-bold text-amber-300 mb-2">Equipos y cambios</h3>
+            <ul class="space-y-1 text-zinc-300">
+              <li>• 4 jugadores en cancha (mínimo 1 mujer siempre)</li>
+              <li>• Máximo 2 cambios por set · Capitán obligatorio</li>
+              <li>• Camisetas del mismo color</li>
+            </ul>
+          </div>
+          <div class="rounded-lg bg-zinc-950 border border-zinc-800 p-4">
+            <h3 class="font-bold text-amber-300 mb-2">Disciplina y tiempos</h3>
+            <ul class="space-y-1 text-zinc-300">
+              <li>• 1 tiempo muerto de 30 s por equipo/set</li>
+              <li>• Tarjeta amarilla: advertencia</li>
+              <li>• Tarjeta roja: punto rival + 2 min afuera</li>
+              <li>• Agresión grave: expulsión inmediata</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal para anotar / editar marcador por sets -->
+  <div id="modal-marcador" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-700 p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="modal-titulo" class="text-base font-extrabold text-white">Registrar sets</h3>
+          <p id="modal-subtitulo" class="text-xs text-amber-300"></p>
+        </div>
+        <button type="button" onclick="cerrarModal()" class="text-zinc-400 hover:text-white text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <form id="form-marcador" class="space-y-3">
+        <input type="hidden" id="input-id" />
+
+        <div class="grid grid-cols-3 gap-2 text-xs font-bold text-zinc-400 px-1">
+          <span>Set</span>
+          <span id="enc-local" class="text-center text-white">Local</span>
+          <span id="enc-visita" class="text-center text-white">Visitante</span>
+        </div>
+
+        <div id="contenedor-sets" class="space-y-2"></div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Pts jugadora Local</label>
+            <input id="input-local-mujer" type="number" min="0" value="0" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Pts jugadora Visitante</label>
+            <input id="input-visita-mujer" type="number" min="0" value="0" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Fair Play Local (0–10)</label>
+            <input id="input-local-fp" type="number" min="0" max="10" value="10" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-zinc-300 mb-1">Fair Play Visitante (0–10)</label>
+            <input id="input-visita-fp" type="number" min="0" max="10" value="10" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="cerrarModal()" class="px-4 py-2 rounded-lg bg-zinc-800 text-sm text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-green-600 text-sm font-bold text-white hover:bg-green-500 cursor-pointer">
+            Guardar sets
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CLAVE_STORAGE = "torneo_voley_4x4_v6";
+    const PTS_VICTORIA = 3;
+
+    const EQUIPOS = [
       "Saque en Malla",
       "Frío en las Alturas",
       "Los Patrones del Mal"
     ];
 
-    const INITIAL_MATCHES = [
-      { id: 1, phase: "Clasificatoria", time: "3:00 p. m.", home: "Saque en Malla", away: "Frío en las Alturas", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 2, phase: "Clasificatoria", time: "3:30 p. m.", home: "Los Patrones del Mal", away: "Saque en Malla", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 3, phase: "Clasificatoria", time: "4:00 p. m.", home: "Frío en las Alturas", away: "Los Patrones del Mal", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 4, phase: "Clasificatoria", time: "4:30 p. m.", home: "Frío en las Alturas", away: "Saque en Malla", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 5, phase: "Clasificatoria", time: "5:00 p. m.", home: "Los Patrones del Mal", away: "Frío en las Alturas", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 6, phase: "Clasificatoria", time: "5:30 p. m.", home: "Saque en Malla", away: "Los Patrones del Mal", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false },
-      { id: 7, phase: "Gran Final", time: "6:00 p. m.", home: "1.º de la tabla", away: "2.º de la tabla", homeSets: 0, awaySets: 0, homePoints: 0, awayPoints: 0, homeFemale: 0, awayFemale: 0, homeFp: 10, awayFp: 10, played: false }
-    ];
-
-    function cloneMatches() {
-      return JSON.parse(JSON.stringify(INITIAL_MATCHES));
+    function setsVacios(cantidad) {
+      const arr = [];
+      for (let i = 0; i < cantidad; i++) {
+        arr.push({ l: null, v: null });
+      }
+      return arr;
     }
 
-    let state = loadState();
+    const PARTIDOS_BASE = [
+      { id: 1, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "3:00 p. m.", local: "Saque en Malla", visita: "Frío en las Alturas", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 2, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "3:30 p. m.", local: "Los Patrones del Mal", visita: "Saque en Malla", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 3, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "4:00 p. m.", local: "Frío en las Alturas", visita: "Los Patrones del Mal", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 4, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "4:30 p. m.", local: "Frío en las Alturas", visita: "Saque en Malla", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 5, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "5:00 p. m.", local: "Los Patrones del Mal", visita: "Frío en las Alturas", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 6, fase: "Clasificatoria", maxSets: 3, metaSets: [21, 21, 15], hora: "5:30 p. m.", local: "Saque en Malla", visita: "Los Patrones del Mal", sets: setsVacios(3), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false },
+      { id: 7, fase: "Gran Final", maxSets: 5, metaSets: [25, 25, 25, 25, 25], hora: "6:00 p. m.", local: "1.º de la tabla", visita: "2.º de la tabla", sets: setsVacios(5), mujerL: 0, mujerV: 0, fpL: 10, fpV: 10, jugado: false }
+    ];
 
-    function loadState() {
+    function copiarBase() {
+      return JSON.parse(JSON.stringify(PARTIDOS_BASE));
+    }
+
+    function cargarEstado() {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.matches) && parsed.matches.length === 7) {
-            return parsed;
+        const guardado = window.localStorage.getItem(CLAVE_STORAGE);
+        if (guardado) {
+          const data = JSON.parse(guardado);
+          if (data && Array.isArray(data.partidos) && data.partidos.length === 7) {
+            return data;
           }
         }
       } catch (e) {}
-      return { matches: cloneMatches() };
+      return { partidos: copiarBase() };
     }
 
-    function saveState() {
+    function guardarEstado() {
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        window.localStorage.setItem(CLAVE_STORAGE, JSON.stringify(estado));
       } catch (e) {}
     }
 
-    function computeStandings() {
-      const table = {};
-      TEAMS.forEach(name => {
-        table[name] = {
-          team: name,
+    let estado = cargarEstado();
+
+    function resumirSets(p) {
+      let ganadosL = 0;
+      let ganadosV = 0;
+      let ptsL = 0;
+      let ptsV = 0;
+      const detalle = [];
+
+      (p.sets || []).forEach(function (s, idx) {
+        if (s.l === null || s.v === null || s.l === "" || s.v === "") return;
+        const l = Number(s.l);
+        const v = Number(s.v);
+        ptsL += l;
+        ptsV += v;
+        if (l > v) ganadosL += 1;
+        else if (v > l) ganadosV += 1;
+        detalle.push("S" + (idx + 1) + ": " + l + "-" + v);
+      });
+
+      return { ganadosL, ganadosV, ptsL, ptsV, detalleTexto: detalle.join(" · ") };
+    }
+
+    function calcularTabla() {
+      const mapa = {};
+      EQUIPOS.forEach(function (nombre) {
+        mapa[nombre] = {
+          equipo: nombre,
+          pts: 0,
           pj: 0,
           pg: 0,
           pp: 0,
-          setsFor: 0,
-          setsAgainst: 0,
-          pointsFor: 0,
-          pointsAgainst: 0,
-          femalePoints: 0,
-          fairPlay: 0
+          setsF: 0,
+          setsC: 0,
+          ptsF: 0,
+          ptsC: 0,
+          mujer: 0,
+          fp: 0
         };
       });
 
-      const qualifiers = state.matches.filter(m => m.phase === "Clasificatoria" && m.played);
-      qualifiers.forEach(m => {
-        const h = table[m.home];
-        const a = table[m.away];
-        if (!h || !a) return;
+      const clasif = estado.partidos.filter(function (p) {
+        return p.fase === "Clasificatoria" && p.jugado;
+      });
 
-        h.pj++; a.pj++;
-        h.setsFor += m.homeSets; h.setsAgainst += m.awaySets;
-        a.setsFor += m.awaySets; a.setsAgainst += m.homeSets;
-        h.pointsFor += m.homePoints; h.pointsAgainst += m.awayPoints;
-        a.pointsFor += m.awayPoints; a.pointsAgainst += m.homePoints;
-        h.femalePoints += m.homeFemale;
-        a.femalePoints += m.awayFemale;
-        h.fairPlay += m.homeFp;
-        a.fairPlay += m.awayFp;
+      clasif.forEach(function (p) {
+        const l = mapa[p.local];
+        const v = mapa[p.visita];
+        if (!l || !v) return;
 
-        if (m.homeSets > m.awaySets) {
-          h.pg++; a.pp++;
-        } else if (m.awaySets > m.homeSets) {
-          a.pg++; h.pp++;
+        const r = resumirSets(p);
+        l.pj += 1; v.pj += 1;
+        l.setsF += r.ganadosL; l.setsC += r.ganadosV;
+        v.setsF += r.ganadosV; v.setsC += r.ganadosL;
+        l.ptsF += r.ptsL; l.ptsC += r.ptsV;
+        v.ptsF += r.ptsV; v.ptsC += r.ptsL;
+        l.mujer += p.mujerL; v.mujer += p.mujerV;
+        l.fp += p.fpL; v.fp += p.fpV;
+
+        if (r.ganadosL > r.ganadosV) {
+          l.pg += 1;
+          l.pts += PTS_VICTORIA;
+          v.pp += 1;
+        } else if (r.ganadosV > r.ganadosL) {
+          v.pg += 1;
+          v.pts += PTS_VICTORIA;
+          l.pp += 1;
         }
       });
 
-      const directDuel = (t1, t2) => {
+      function dueloDirecto(eqA, eqB) {
         let diff = 0;
-        qualifiers.forEach(m => {
-          if (m.home === t1 && m.away === t2) diff += (m.homePoints - m.awayPoints);
-          if (m.home === t2 && m.away === t1) diff += (m.awayPoints - m.homePoints);
+        clasif.forEach(function (p) {
+          const r = resumirSets(p);
+          if (p.local === eqA && p.visita === eqB) diff += (r.ptsL - r.ptsV);
+          if (p.local === eqB && p.visita === eqA) diff += (r.ptsV - r.ptsL);
         });
         return diff;
-      };
+      }
 
-      return Object.values(table).sort((a, b) => {
-        if (b.pg !== a.pg) return b.pg - a.pg;
-        const duel = directDuel(b.team, a.team);
-        if (duel !== 0) return duel;
-        const diffPtsA = a.pointsFor - a.pointsAgainst;
-        const diffPtsB = b.pointsFor - b.pointsAgainst;
-        if (diffPtsB !== diffPtsA) return diffPtsB - diffPtsA;
-        if (b.femalePoints !== a.femalePoints) return b.femalePoints - a.femalePoints;
-        return b.fairPlay - a.fairPlay;
+      return Object.values(mapa).sort(function (a, b) {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const dd = dueloDirecto(b.equipo, a.equipo);
+        if (dd !== 0) return dd;
+        const difA = a.ptsF - a.ptsC;
+        const difB = b.ptsF - b.ptsC;
+        if (difB !== difA) return difB - difA;
+        if (b.mujer !== a.mujer) return b.mujer - a.mujer;
+        return b.fp - a.fp;
       });
     }
 
-    function render() {
-      const standings = computeStandings();
-      const finalMatch = state.matches.find(m => m.phase === "Gran Final");
-      if (finalMatch && standings.length >= 2) {
-        finalMatch.home = standings[0].team;
-        finalMatch.away = standings[1].team;
+    function renderizar() {
+      const tabla = calcularTabla();
+      const clasifJugados = estado.partidos.filter(function (p) {
+        return p.fase === "Clasificatoria" && p.jugado;
+      });
+      const granFinal = estado.partidos.find(function (p) { return p.fase === "Gran Final"; });
+
+      if (granFinal) {
+        if (clasifJugados.length === 6 && tabla.length >= 2) {
+          granFinal.local = tabla[0].equipo;
+          granFinal.visita = tabla[1].equipo;
+        } else {
+          granFinal.local = "1.º de la tabla";
+          granFinal.visita = "2.º de la tabla";
+        }
       }
 
-      renderMatches();
-      renderStandings(standings);
+      pintarPartidos();
+      pintarTabla(tabla);
     }
 
-    function renderMatches() {
-      const container = document.getElementById("matches-container");
-      container.innerHTML = state.matches.map(m => {
-        const isFinal = m.phase === "Gran Final";
-        const badge = isFinal
-          ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+    function pintarPartidos() {
+      const cont = document.getElementById("lista-partidos");
+      cont.innerHTML = estado.partidos.map(function (p) {
+        const esFinal = p.fase === "Gran Final";
+        const formatoTexto = esFinal ? "Mejor de 5 sets (25 pts)" : "Mejor de 3 sets (21, 21 y 15)";
+        const borde = esFinal
+          ? "border-amber-500/70 bg-gradient-to-r from-zinc-900 via-zinc-900 to-amber-950/30"
+          : "border-zinc-800 bg-zinc-900";
+        const badge = esFinal
+          ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
           : "bg-green-900/60 text-green-200 border-green-700/60";
-        const statusText = m.played ? `${m.homeSets} - ${m.awaySets}` : "Pendiente";
 
-        return `
-          <div class="rounded-xl border ${isFinal ? "border-amber-500/60 bg-gradient-to-r from-zinc-900 via-zinc-900 to-amber-950/30" : "border-zinc-800 bg-zinc-900"} p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center gap-2 text-xs">
-                <span class="font-bold text-amber-300">${m.time}</span>
-                <span class="px-2 py-0.5 rounded-full border ${badge}">${m.phase}</span>
-              </div>
-              <p class="text-base font-extrabold text-white">
-                ${m.home} <span class="text-red-400 font-black mx-1">vs.</span> ${m.away}
-              </p>
-            </div>
-            <div class="flex items-center justify-between sm:justify-end gap-3">
-              <span class="px-3 py-1 rounded-lg text-sm font-bold ${m.played ? "bg-green-800/70 text-green-100" : "bg-zinc-800 text-zinc-300"}">
-                ${statusText}
-              </span>
-              <button
-                onclick="openModal(${m.id})"
-                class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-zinc-950 hover:bg-green-100 transition cursor-pointer"
-              >
-                ${m.played ? "Editar" : "Anotar"}
-              </button>
-            </div>
-          </div>
-        `;
+        const r = resumirSets(p);
+        const marcador = p.jugado ? (r.ganadosL + " - " + r.ganadosV + " sets") : "Sin sets aún";
+
+        return (
+          '<div class="rounded-xl border ' + borde + ' p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">' +
+            '<div class="space-y-1.5">' +
+              '<div class="flex flex-wrap items-center gap-2 text-xs">' +
+                '<span class="font-bold text-amber-300">' + p.hora + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full border ' + badge + '">' + p.fase + '</span>' +
+                '<span class="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700">' + formatoTexto + '</span>' +
+              '</div>' +
+              '<p class="text-base font-extrabold text-white">' +
+                p.local + ' <span class="text-red-400 font-black mx-1">vs.</span> ' + p.visita +
+              '</p>' +
+              (p.jugado && r.detalleTexto
+                ? '<p class="text-xs text-green-300 font-medium">Detalle: ' + r.detalleTexto + '</p>'
+                : '') +
+            '</div>' +
+            '<div class="flex items-center justify-between sm:justify-end gap-3">' +
+              '<span class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold ' + (p.jugado ? "bg-green-800 text-green-100" : "bg-zinc-800 text-zinc-300") + '">' +
+                marcador +
+              '</span>' +
+              '<button type="button" onclick="abrirModal(' + p.id + ')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-zinc-950 hover:bg-green-100 transition cursor-pointer">' +
+                (p.jugado ? "Editar sets" : "Anotar sets") +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
       }).join("");
     }
 
-    function renderStandings(standings) {
-      const tbody = document.getElementById("standings-body");
-      tbody.innerHTML = standings.map((row, idx) => {
-        const diffSets = row.setsFor - row.setsAgainst;
-        const diffPts = row.pointsFor - row.pointsAgainst;
-        const qualified = idx < 2 ? "text-amber-300 font-black" : "text-zinc-400";
-        return `
-          <tr class="${idx < 2 ? "bg-green-950/30" : ""}">
-            <td class="px-3 py-3 ${qualified}">${idx + 1}.º</td>
-            <td class="px-3 py-3 font-bold text-white">${row.team}</td>
-            <td class="px-3 py-3 text-center">${row.pj}</td>
-            <td class="px-3 py-3 text-center font-bold text-green-400">${row.pg}</td>
-            <td class="px-3 py-3 text-center text-red-400">${row.pp}</td>
-            <td class="px-3 py-3 text-center">${diffSets > 0 ? "+" + diffSets : diffSets}</td>
-            <td class="px-3 py-3 text-center">${diffPts > 0 ? "+" + diffPts : diffPts}</td>
-            <td class="px-3 py-3 text-center">${row.femalePoints}</td>
-            <td class="px-3 py-3 text-center">${row.fairPlay}</td>
-          </tr>
-        `;
+    function pintarTabla(tabla) {
+      const cuerpo = document.getElementById("cuerpo-tabla");
+      cuerpo.innerHTML = tabla.map(function (fila, idx) {
+        const difPts = fila.ptsF - fila.ptsC;
+        const posColor = idx < 2 ? "text-amber-300 font-black" : "text-zinc-400";
+        return (
+          '<tr class="' + (idx < 2 ? "bg-green-950/30" : "") + '">' +
+            '<td class="px-3 py-3 ' + posColor + '">' + (idx + 1) + '.º</td>' +
+            '<td class="px-3 py-3 font-bold text-white">' + fila.equipo + '</td>' +
+            '<td class="px-3 py-3 text-center font-black text-amber-300">' + fila.pts + '</td>' +
+            '<td class="px-3 py-3 text-center">' + fila.pj + '</td>' +
+            '<td class="px-3 py-3 text-center font-bold text-green-400">' + fila.pg + '</td>' +
+            '<td class="px-3 py-3 text-center text-red-400">' + fila.pp + '</td>' +
+            '<td class="px-3 py-3 text-center">' + fila.setsF + '/' + fila.setsC + '</td>' +
+            '<td class="px-3 py-3 text-center">' + (difPts > 0 ? "+" + difPts : difPts) + '</td>' +
+            '<td class="px-3 py-3 text-center">' + fila.mujer + '</td>' +
+            '<td class="px-3 py-3 text-center">' + fila.fp + '</td>' +
+          '</tr>'
+        );
       }).join("");
     }
 
-    function switchTab(tab) {
-      ["schedule", "standings", "rules"].forEach(name => {
-        document.getElementById(`view-${name}`).classList.toggle("hidden", name !== tab);
-        const btn = document.getElementById(`tab-${name}`);
-        if (name === tab) {
-          btn.className = "tab-btn py-2.5 text-sm font-bold rounded-lg bg-green-700 text-white cursor-pointer";
+    function cambiarTab(nombre) {
+      ["partidos", "tabla", "reglas"].forEach(function (t) {
+        document.getElementById("vista-" + t).classList.toggle("hidden", t !== nombre);
+        const btn = document.getElementById("btn-tab-" + t);
+        if (t === nombre) {
+          btn.className = "py-2.5 rounded-lg text-sm font-bold bg-green-700 text-white cursor-pointer";
         } else {
-          btn.className = "tab-btn py-2.5 text-sm font-bold rounded-lg text-zinc-300 hover:bg-zinc-800 cursor-pointer";
+          btn.className = "py-2.5 rounded-lg text-sm font-bold text-zinc-300 hover:bg-zinc-800 cursor-pointer";
         }
       });
     }
 
-    function openModal(matchId) {
-      const m = state.matches.find(item => item.id === matchId);
-      if (!m) return;
-      document.getElementById("match-id").value = m.id;
-      document.getElementById("modal-title").textContent = `${m.phase} · ${m.time}`;
-      document.getElementById("home-label").textContent = `Sets ${m.home}`;
-      document.getElementById("away-label").textContent = `Sets ${m.away}`;
-      document.getElementById("home-sets").value = m.homeSets;
-      document.getElementById("away-sets").value = m.awaySets;
-      document.getElementById("home-points").value = m.homePoints;
-      document.getElementById("away-points").value = m.awayPoints;
-      document.getElementById("home-female").value = m.homeFemale;
-      document.getElementById("away-female").value = m.awayFemale;
-      document.getElementById("home-fp").value = m.homeFp;
-      document.getElementById("away-fp").value = m.awayFp;
+    function abrirModal(id) {
+      const p = estado.partidos.find(function (item) { return item.id === id; });
+      if (!p) return;
 
-      const modal = document.getElementById("modal");
+      document.getElementById("input-id").value = p.id;
+      document.getElementById("modal-titulo").textContent = p.fase + " · " + p.hora;
+      document.getElementById("modal-subtitulo").textContent =
+        p.fase === "Gran Final" ? "Mejor de 5 sets (a 25 pts)" : "Mejor de 3 sets (21, 21 y 15 pts)";
+      document.getElementById("enc-local").textContent = p.local;
+      document.getElementById("enc-visita").textContent = p.visita;
+
+      const cont = document.getElementById("contenedor-sets");
+      let html = "";
+      for (let i = 0; i < p.maxSets; i++) {
+        const s = (p.sets && p.sets[i]) ? p.sets[i] : { l: "", v: "" };
+        const meta = p.metaSets[i];
+        html +=
+          '<div class="grid grid-cols-3 gap-2 items-center">' +
+            '<span class="text-xs font-bold text-zinc-300">Set ' + (i + 1) + ' <span class="text-zinc-500">(' + meta + ' pts)</span></span>' +
+            '<input data-set-idx="' + i + '" data-lado="l" type="number" min="0" value="' + (s.l ?? "") + '" placeholder="0" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-1.5 text-sm text-white text-center" />' +
+            '<input data-set-idx="' + i + '" data-lado="v" type="number" min="0" value="' + (s.v ?? "") + '" placeholder="0" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-1.5 text-sm text-white text-center" />' +
+          '</div>';
+      }
+      cont.innerHTML = html;
+
+      document.getElementById("input-local-mujer").value = p.mujerL;
+      document.getElementById("input-visita-mujer").value = p.mujerV;
+      document.getElementById("input-local-fp").value = p.fpL;
+      document.getElementById("input-visita-fp").value = p.fpV;
+
+      const modal = document.getElementById("modal-marcador");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
     }
 
-    function closeModal() {
-      const modal = document.getElementById("modal");
+    function cerrarModal() {
+      const modal = document.getElementById("modal-marcador");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
 
-    document.getElementById("result-form").addEventListener("submit", (e) => {
+    document.getElementById("form-marcador").addEventListener("submit", function (e) {
       e.preventDefault();
-      const id = Number(document.getElementById("match-id").value);
-      const m = state.matches.find(item => item.id === id);
-      if (!m) return;
+      const id = Number(document.getElementById("input-id").value);
+      const p = estado.partidos.find(function (item) { return item.id === id; });
+      if (!p) return;
 
-      m.homeSets = Number(document.getElementById("home-sets").value);
-      m.awaySets = Number(document.getElementById("away-sets").value);
-      m.homePoints = Number(document.getElementById("home-points").value);
-      m.awayPoints = Number(document.getElementById("away-points").value);
-      m.homeFemale = Number(document.getElementById("home-female").value);
-      m.awayFemale = Number(document.getElementById("away-female").value);
-      m.homeFp = Number(document.getElementById("home-fp").value);
-      m.awayFp = Number(document.getElementById("away-fp").value);
-      m.played = true;
+      const nuevosSets = setsVacios(p.maxSets);
+      let tieneDatos = false;
 
-      saveState();
-      closeModal();
-      render();
+      document.querySelectorAll("#contenedor-sets input").forEach(function (inp) {
+        const idx = Number(inp.getAttribute("data-set-idx"));
+        const lado = inp.getAttribute("data-lado");
+        const val = inp.value === "" ? null : Number(inp.value);
+        if (val !== null) tieneDatos = true;
+        nuevosSets[idx][lado] = val;
+      });
+
+      p.sets = nuevosSets;
+      p.mujerL = Number(document.getElementById("input-local-mujer").value);
+      p.mujerV = Number(document.getElementById("input-visita-mujer").value);
+      p.fpL = Number(document.getElementById("input-local-fp").value);
+      p.fpV = Number(document.getElementById("input-visita-fp").value);
+      p.jugado = tieneDatos;
+
+      guardarEstado();
+      cerrarModal();
+      renderizar();
     });
 
-    function resetTournament() {
-      if (!confirm("¿Seguro que quieres reiniciar todos los marcadores del torneo?")) return;
-      state = { matches: cloneMatches() };
-      saveState();
-      render();
+    function reiniciarTorneo() {
+      if (!confirm("¿Seguro que quieres borrar todos los marcadores y reiniciar el torneo?")) return;
+      estado = { partidos: copiarBase() };
+      guardarEstado();
+      renderizar();
     }
 
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify({ standings: computeStandings(), matches: state.matches }, null, 2)], { type: "application/json" });
+    function exportarJSON() {
+      const datos = {
+        torneo: "Torneo Relámpago de Voleibol 4x4 Mixto",
+        fecha: "2026-12-29",
+        sistemaPuntos: "3 pts por partido ganado",
+        posiciones: calcularTabla(),
+        partidos: estado.partidos
+      };
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "torneo-relampago-4x4-2026.json";
+      a.download = "torneo-voley-4x4-2026.json";
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    try {
-      render();
-    } catch (err) {
-      document.getElementById("matches-container").innerHTML =
-        `<div class="rounded-xl border border-red-700 bg-red-950/60 p-4 text-sm text-red-200">Error al cargar partidos: ${err.message}</div>`;
-    }
+    renderizar();
   </script>
+</body>
+</html>
